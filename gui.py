@@ -1,5 +1,7 @@
 import sys
 from pathlib import Path
+from PIL import Image
+from qrcode.exceptions import DataOverflowError
 
 from PySide6.QtCore import QFile, QIODevice
 from PySide6.QtUiTools import QUiLoader
@@ -9,10 +11,13 @@ from PySide6.QtWidgets import (
     QComboBox,
     QLineEdit,
     QLabel,
+    QPlainTextEdit,
+    QPushButton,
 )
 import config
 import logos
 from gui_components.image_preview import ImagePreview
+from qr_generator import generate_qr_card_image
 
 
 def populate_logo_combo_box(combo_box: QComboBox) -> None:
@@ -106,6 +111,84 @@ def main() -> int:
         raise RuntimeError("Не найдена область предварительного просмотра.")
 
     image_preview = ImagePreview(preview_label)
+
+    qr_type_combo_box = window.findChild(QComboBox, "qrTypeComboBox")
+    qr_content_edit = window.findChild(
+        QPlainTextEdit, "qrContentPlainTextEdit"
+    )
+    card_title_edit = window.findChild(QLineEdit, "cardTitleLineEdit")
+    card_subtitle_edit = window.findChild(
+        QPlainTextEdit, "cardSubtitlePlainTextEdit"
+    )
+    generate_button = window.findChild(QPushButton, "generateButton")
+
+    if any(
+        widget is None
+        for widget in (
+            qr_type_combo_box,
+            qr_content_edit,
+            card_title_edit,
+            card_subtitle_edit,
+            generate_button,
+        )
+    ):
+        raise RuntimeError("Не найдены элементы интерфейса генерации QR-кода.")
+
+    generated_image: Image.Image | None = None
+
+    def generate_image() -> None:
+        nonlocal generated_image
+
+        if qr_type_combo_box.currentIndex() != 0:
+            QMessageBox.information(
+                window,
+                "Генерация QR-кода",
+                "Генерация QR-кодов для беспроводных сетей пока не подключена.",
+            )
+            return
+
+        data = qr_content_edit.toPlainText()
+
+        if not data.strip():
+            QMessageBox.warning(
+                window,
+                "Недостаточно данных",
+                "Введите содержимое QR-кода.",
+            )
+            return
+
+        title = card_title_edit.text().strip()
+        subtitle_lines = card_subtitle_edit.toPlainText().strip().splitlines()
+
+        logo_filename = logo_combo_box.currentData()
+        logo_path = None
+
+        if logo_filename:
+            logo_path = str(Path(config.LOGOS_DIR) / logo_filename)
+
+        try:
+            if logo_path and not Path(logo_path).is_file():
+                raise FileNotFoundError(f"Логотип не найден: {logo_path}")
+
+            image = generate_qr_card_image(
+                data=data,
+                settings=settings,
+                title=title,
+                subtitle_lines=subtitle_lines,
+                logo_path=logo_path,
+            )
+
+            image_preview.set_image(image)
+            generated_image = image
+
+        except (OSError, ValueError, DataOverflowError) as error:
+            QMessageBox.critical(
+                window,
+                "Ошибка генерации",
+                f"Не удалось создать QR-код.\n\n{error}",
+            )
+
+    generate_button.clicked.connect(generate_image)
 
     window.show()
 
