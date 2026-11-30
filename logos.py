@@ -1,17 +1,19 @@
 import os
+import config
 from typing import Callable, Optional
 
-from config import LOGOS_DIR, ensure_data_dirs
+
 
 
 def get_logo_files() -> list[str]:
-    ensure_data_dirs()
+    """Возвращает отсортированный список доступных файлов логотипов."""
+    config.ensure_data_dirs()
 
     allowed_ext = {".png", ".jpg", ".jpeg", ".webp"}
     files = []
 
-    for name in os.listdir(LOGOS_DIR):
-        path = os.path.join(LOGOS_DIR, name)
+    for name in os.listdir(config.LOGOS_DIR):
+        path = os.path.join(config.LOGOS_DIR, name)
         if os.path.isfile(path):
             ext = os.path.splitext(name)[1].lower()
             if ext in allowed_ext:
