@@ -77,43 +77,37 @@ def ensure_data_dirs() -> None:
                 shutil.move(source, target)
 
 
-def _pause() -> None:
-    input("\nНажми Enter для продолжения...")
-
-
 def load_settings() -> dict:
+    """Загружает пользовательские настройки и дополняет их значениями по умолчанию."""
     ensure_data_dirs()
-    if os.path.exists(CONFIG_PATH):
-        try:
-            with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-                data = json.load(f)
 
-            merged = DEFAULT_SETTINGS.copy()
-            merged.update(data)
-            return merged
-        except Exception as e:
-            print(f"[!] Не удалось загрузить config.json: {e}")
-            _pause()
+    if not os.path.exists(CONFIG_PATH):
+        return DEFAULT_SETTINGS.copy()
 
-    return DEFAULT_SETTINGS.copy()
+    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    if not isinstance(data, dict):
+        raise ValueError("Файл настроек должен содержать объект JSON.")
+
+    merged = DEFAULT_SETTINGS.copy()
+    merged.update(data)
+
+    return merged
 
 
 def save_settings(settings: dict) -> None:
-    try:
-        ensure_data_dirs()
-        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
-            json.dump(settings, f, ensure_ascii=False, indent=2)
-    except Exception as e:
-        print(f"[!] Не удалось сохранить config.json: {e}")
-        _pause()
-        
+    """Сохраняет пользовательские настройки в файл JSON."""
+    ensure_data_dirs()
+
+    with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+        json.dump(settings, f, ensure_ascii=False, indent=2)
+
 def apply_preset(settings: dict, preset_name: str) -> None:
     preset = PRESETS.get(preset_name)
-    
+
     if preset is None:
         raise ValueError(f"Пресет не найден: {preset_name}")
-    
+
     settings.update(preset)
     save_settings(settings)
-
-
