@@ -8,9 +8,11 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QComboBox,
     QLineEdit,
+    QLabel,
 )
 import config
 import logos
+from gui_components.image_preview import ImagePreview
 
 
 def populate_logo_combo_box(combo_box: QComboBox) -> None:
@@ -97,6 +99,13 @@ def main() -> int:
     )
 
     update_wifi_password_state()
+
+    preview_label = window.findChild(QLabel, "qrPreviewLabel")
+
+    if preview_label is None:
+        raise RuntimeError("Не найдена область предварительного просмотра.")
+
+    image_preview = ImagePreview(preview_label)
 
     window.show()
 
