@@ -20,7 +20,10 @@ from PySide6.QtGui import QAction
 
 import config
 import logos
+
 from gui_components.image_preview import ImagePreview
+from gui_components.settings_dialog import SettingsDialog
+
 from qr_generator import generate_qr_card_image
 from wifi import build_wifi_string
 from utils import resolve_output_path
@@ -279,6 +282,24 @@ def main() -> int:
         raise RuntimeError("Не найдено действие выхода из приложения.")
 
     exit_action.triggered.connect(window.close)
+
+    settings_action = window.findChild(QAction, "actionSettings")
+
+    if settings_action is None:
+        raise RuntimeError("Не найдено действие открытия настроек.")
+
+    def open_settings() -> None:
+        try:
+            dialog = SettingsDialog(window)
+            dialog.exec()
+        except RuntimeError as error:
+            QMessageBox.critical(
+                window,
+                "Ошибка открытия настроек",
+                str(error),
+            )
+
+    settings_action.triggered.connect(open_settings)
 
     window.show()
 
