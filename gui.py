@@ -3,7 +3,9 @@ from pathlib import Path
 
 from PySide6.QtCore import QFile, QIODevice
 from PySide6.QtUiTools import QUiLoader
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
+
+import config
 
 
 def main() -> int:
@@ -27,6 +29,16 @@ def main() -> int:
         raise RuntimeError(
             f"Не удалось загрузить интерфейс: {loader.errorString()}"
         )
+
+    try:
+        settings = config.load_settings()
+    except (OSError, ValueError) as error:
+        QMessageBox.critical(
+            window,
+            "Ошибка загрузки настроек",
+            f"Не удалось загрузить настройки приложения.\n\n{error}",
+        )
+        return 1
 
     window.show()
 
