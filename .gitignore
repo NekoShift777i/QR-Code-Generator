@@ -14,3 +14,4 @@ build/
 # Прочие
 archive/
 data/
+*.log
