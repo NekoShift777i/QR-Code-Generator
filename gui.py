@@ -273,6 +273,13 @@ def main() -> int:
     save_button.clicked.connect(save_image)
     save_action.triggered.connect(save_image)
 
+    exit_action = window.findChild(QAction, "actionExit")
+
+    if exit_action is None:
+        raise RuntimeError("Не найдено действие выхода из приложения.")
+
+    exit_action.triggered.connect(window.close)
+
     window.show()
 
     return app.exec()
