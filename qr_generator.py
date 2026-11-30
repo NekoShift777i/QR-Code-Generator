@@ -148,6 +148,22 @@ def create_card(
     return canvas.convert("RGB")
 
 
+def generate_qr_card_image(
+    data: str,
+    settings: dict,
+    title: str = "",
+    subtitle_lines: Optional[list[str]] = None,
+    logo_path: Optional[str] = None,
+) -> Image.Image:
+    """Создаёт изображение карточки с QR-кодом без сохранения в файл."""
+    if subtitle_lines is None:
+        subtitle_lines = []
+
+    qr_img = create_qr_image(data, settings)
+    qr_img = paste_logo_center(qr_img, logo_path, settings)
+
+    return create_card(qr_img, title, subtitle_lines)
+
 
 def generate_qr_card(
     data: str,
@@ -157,11 +173,12 @@ def generate_qr_card(
     subtitle_lines: Optional[list[str]] = None,
     logo_path: Optional[str] = None,
 ) -> None:
-    if subtitle_lines is None:
-        subtitle_lines = []
-
-    qr_img = create_qr_image(data, settings)
-    qr_img = paste_logo_center(qr_img, logo_path, settings)
-    card = create_card(qr_img, title, subtitle_lines)
+    """Создаёт карточку с QR-кодом и сохраняет её в файл PNG."""
+    card = generate_qr_card_image(
+        data=data,
+        settings=settings,
+        title=title,
+        subtitle_lines=subtitle_lines,
+        logo_path=logo_path,
+    )
     card.save(output_path, "PNG")
-
