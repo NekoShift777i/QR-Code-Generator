@@ -3,11 +3,11 @@
 import os
 import ntpath
 
-from config import OUTPUT_DIR
+import config
 
 
 class InvalidOutputPathError(ValueError):
-    """Неккоректный путь к каталогу сохранения"""
+    """Некорректный путь к каталогу сохранения."""
 
 
 def clear() -> None:
@@ -61,10 +61,11 @@ def sanitize_filename(name: str) -> str:
 
 
 def resolve_output_path(settings: dict, filename: str) -> str:
+    """Определяет путь сохранения файла и создаёт пользовательский каталог при необходимости."""
     output_dir = normalize_path(settings.get("default_output_dir", ""))
 
     if output_dir:
         os.makedirs(output_dir, exist_ok=True)
         return os.path.join(output_dir, filename)
 
-    return os.path.join(OUTPUT_DIR, filename)
+    return os.path.join(config.OUTPUT_DIR, filename)
