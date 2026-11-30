@@ -290,7 +290,7 @@ def main() -> int:
 
     def open_settings() -> None:
         try:
-            dialog = SettingsDialog(window)
+            dialog = SettingsDialog(window, settings)
             dialog.exec()
         except RuntimeError as error:
             QMessageBox.critical(
