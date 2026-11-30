@@ -6,6 +6,7 @@ from PySide6.QtCore import QFile, QIODevice
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtWidgets import (
     QCheckBox,
+    QColorDialog,
     QComboBox,
     QDialog,
     QLineEdit,
@@ -13,6 +14,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QWidget,
 )
+from PySide6.QtGui import QColor
 
 
 class SettingsDialog:
@@ -48,6 +50,7 @@ class SettingsDialog:
 
         self._settings = settings.copy()
         self._populate_fields()
+        self._connect_color_buttons()
 
     def _find_widget(self, widget_type, name: str):
         """Находит элемент управления по имени."""
@@ -82,13 +85,15 @@ class SettingsDialog:
             QSpinBox, "borderSizeSpinBox"
         ).setValue(self._settings["border"])
 
-        self._find_widget(
-            QPushButton, "fillColorButton"
-        ).setText(self._settings["fill_color"])
+        self._set_color_button(
+            self._find_widget(QPushButton, "fillColorButton"),
+            self._settings["fill_color"],
+        )
 
-        self._find_widget(
-            QPushButton, "backColorButton"
-        ).setText(self._settings["back_color"])
+        self._set_color_button(
+            self._find_widget(QPushButton, "backColorButton"),
+            self._settings["back_color"],
+        )
 
         self._find_widget(
             QSpinBox, "logoSizeSpinBox"
@@ -105,6 +110,67 @@ class SettingsDialog:
         self._find_widget(
             QLineEdit, "outputDirLineEdit"
         ).setText(self._settings["default_output_dir"])
+
+    def _set_color_button(
+        self, button: QPushButton, color_value: str
+    ) -> None:
+        """Устанавливает цвет и оформление кнопки."""
+        color = QColor(color_value)
+
+        if not color.isValid():
+            raise RuntimeError(
+                f"Недопустимое значение цвета: {color_value}"
+            )
+
+        color_name = color.name().upper()
+
+        brightness = (
+            color.red() * 299
+            + color.green() * 587
+            + color.blue() * 114
+        ) / 1000
+
+        text_color = "#000000" if brightness >= 128 else "#FFFFFF"
+
+        button.setText(color_name)
+        button.setStyleSheet(
+            f"QPushButton {{"
+            f"background-color: {color_name};"
+            f"color: {text_color};"
+            f"}}"
+        )
+
+    def _select_color(self, button: QPushButton, title: str) -> None:
+        """Открывает окно выбора цвета."""
+        color = QColorDialog.getColor(
+            QColor(button.text()),
+            self._dialog,
+            title,
+        )
+
+        if color.isValid():
+            self._set_color_button(button, color.name())
+
+    def _connect_color_buttons(self) -> None:
+        """Подключает кнопки выбора цветов."""
+        fill_button = self._find_widget(
+            QPushButton, "fillColorButton"
+        )
+        back_button = self._find_widget(
+            QPushButton, "backColorButton"
+        )
+
+        fill_button.clicked.connect(
+            lambda: self._select_color(
+                fill_button, "Цвет элементов QR-кода"
+            )
+        )
+
+        back_button.clicked.connect(
+            lambda: self._select_color(
+                back_button, "Цвет фона QR-кода"
+            )
+        )
 
     def exec(self) -> int:
         """Открывает модальное диалоговое окно."""
