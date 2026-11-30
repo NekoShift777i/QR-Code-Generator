@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from PySide6.QtCore import QFile, QIODevice
+from PySide6.QtGui import QColor
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -11,11 +12,13 @@ from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
     QLineEdit,
+    QMessageBox,
     QPushButton,
     QSpinBox,
     QWidget,
 )
-from PySide6.QtGui import QColor
+
+from utils import InvalidOutputPathError, normalize_path
 
 
 class SettingsDialog:
@@ -52,6 +55,10 @@ class SettingsDialog:
         self._populate_fields()
         self._connect_color_buttons()
         self._connect_output_directory_button()
+
+        self._find_widget(
+            QPushButton, "saveSettingsButton"
+        ).clicked.connect(self._test_validation)
 
     def _find_widget(self, widget_type, name: str):
         """Находит элемент управления по имени."""
@@ -235,6 +242,66 @@ class SettingsDialog:
         })
 
         return settings
+
+    def _validate_settings(self, settings: dict) -> dict:
+        """Проверяет и нормализует параметры генерации."""
+        validated = settings.copy()
+
+        if validated["error_correction"] not in {"L", "M", "Q", "H"}:
+            raise ValueError("Недопустимый уровень коррекции ошибок.")
+
+        for key, label in (
+            ("fill_color", "Цвет элементов"),
+            ("back_color", "Цвет фона"),
+        ):
+            color = QColor(validated[key])
+
+            if not color.isValid():
+                raise ValueError(f"{label}: недопустимое значение.")
+
+            validated[key] = color.name().upper()
+
+        if validated["fill_color"] == validated["back_color"]:
+            raise ValueError(
+                "Цвет элементов и цвет фона не должны совпадать."
+            )
+
+        output_dir = normalize_path(
+            validated["default_output_dir"]
+        )
+
+        if output_dir:
+            path = Path(output_dir)
+
+            if not path.is_absolute():
+                raise InvalidOutputPathError(
+                    "Укажите абсолютный путь к каталогу сохранения."
+                )
+
+            if path.exists() and not path.is_dir():
+                raise InvalidOutputPathError(
+                    "Указанный путь ведёт к файлу, а не к каталогу."
+                )
+
+        validated["default_output_dir"] = output_dir
+
+        return validated
+
+    def _test_validation(self) -> None:
+        """Временно проверяет собранные настройки."""
+        try:
+            settings = self._validate_settings(
+                self._collect_settings()
+            )
+        except (ValueError, OSError) as error:
+            QMessageBox.warning(
+                self._dialog,
+                "Некорректные настройки",
+                str(error),
+            )
+            return
+
+        print(settings)
 
     def exec(self) -> int:
         """Открывает модальное диалоговое окно."""
