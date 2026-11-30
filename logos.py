@@ -28,7 +28,7 @@ def choose_logo_file(clear: Callable[[], None], pause: Callable[[], None]) -> Op
 
     if not logos:
         print("\n[!] В папке assets/logos нет подходящих логотипов.")
-        print(f"Папка: {LOGOS_DIR}")
+        print(f"Папка: {config.LOGOS_DIR}")
         print("Поддерживаются: .png, .jpg, .jpeg, .webp")
         pause()
         return None
@@ -49,7 +49,7 @@ def choose_logo_file(clear: Callable[[], None], pause: Callable[[], None]) -> Op
         if choice.isdigit():
             idx = int(choice)
             if 1 <= idx <= len(logos):
-                return os.path.join(LOGOS_DIR, logos[idx - 1])
+                return os.path.join(config.LOGOS_DIR, logos[idx - 1])
 
         print("\nНеверный выбор.")
         pause()
@@ -61,7 +61,7 @@ def logos_menu(clear: Callable[[], None], pause: Callable[[], None]) -> None:
         logos = get_logo_files()
 
         print("=== Логотипы ===\n")
-        print(f"Папка логотипов: {LOGOS_DIR}\n")
+        print(f"Папка логотипов: {config.LOGOS_DIR}\n")
 
         if logos:
             print("Найденные логотипы:")
@@ -78,7 +78,7 @@ def logos_menu(clear: Callable[[], None], pause: Callable[[], None]) -> None:
 
         if choice == "1":
             try:
-                os.startfile(LOGOS_DIR)  # Windows
+                os.startfile(config.LOGOS_DIR)  # Windows
             except AttributeError:
                 print("\n[!] Автооткрытие папки поддерживается только в Windows.")
                 pause()
