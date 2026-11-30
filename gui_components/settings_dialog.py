@@ -18,6 +18,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+import config
+
 from utils import InvalidOutputPathError, normalize_path
 
 
@@ -52,13 +54,12 @@ class SettingsDialog:
 
         self._dialog = dialog
         self._settings = settings.copy()
+        self._original_settings = settings
+
         self._populate_fields()
         self._connect_color_buttons()
         self._connect_output_directory_button()
-
-        self._find_widget(
-            QPushButton, "saveSettingsButton"
-        ).clicked.connect(self._test_validation)
+        self._connect_dialog_buttons()
 
     def _find_widget(self, widget_type, name: str):
         """Находит элемент управления по имени."""
@@ -287,8 +288,8 @@ class SettingsDialog:
 
         return validated
 
-    def _test_validation(self) -> None:
-        """Временно проверяет собранные настройки."""
+    def _save_settings(self) -> None:
+        """Проверяет и сохраняет изменения настроек."""
         try:
             settings = self._validate_settings(
                 self._collect_settings()
@@ -301,7 +302,30 @@ class SettingsDialog:
             )
             return
 
-        print(settings)
+        try:
+            config.save_settings(settings)
+        except (OSError, ValueError) as error:
+            QMessageBox.critical(
+                self._dialog,
+                "Ошибка сохранения настроек",
+                f"Не удалось сохранить настройки.\n\n{error}",
+            )
+            return
+
+        self._original_settings.update(settings)
+        self._dialog.accept()
+
+    def _connect_dialog_buttons(self) -> None:
+        """Подключает основные кнопки диалогового окна."""
+        save_button = self._find_widget(
+            QPushButton, "saveSettingsButton"
+        )
+        cancel_button = self._find_widget(
+            QPushButton, "cancelButton"
+        )
+
+        save_button.clicked.connect(self._save_settings)
+        cancel_button.clicked.connect(self._dialog.reject)
 
     def exec(self) -> int:
         """Открывает модальное диалоговое окно."""
