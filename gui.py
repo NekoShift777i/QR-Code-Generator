@@ -96,23 +96,47 @@ def main() -> int:
     wifi_password_line_edit = window.findChild(
         QLineEdit, "wifiPasswordLineEdit"
     )
+    show_wifi_password_check_box = window.findChild(
+        QCheckBox, "showWifiPasswordOnCardCheckBox"
+    )
 
-    if wifi_security_combo_box is None or wifi_password_line_edit is None:
+    if any(
+        widget is None
+        for widget in (
+            wifi_security_combo_box,
+            wifi_password_line_edit,
+            show_wifi_password_check_box,
+        )
+    ):
         raise RuntimeError(
             "Не найдены элементы интерфейса параметров защиты сети."
         )
 
+    wifi_password_line_edit.setEchoMode(
+        QLineEdit.EchoMode.Password
+    )
+
     def update_wifi_password_state() -> None:
+        """Обновляет доступность параметров пароля."""
         is_open_network = (
             wifi_security_combo_box.currentText() == "Открытая сеть"
         )
+
         wifi_password_line_edit.setEnabled(not is_open_network)
+        show_wifi_password_check_box.setEnabled(not is_open_network)
+
+    def update_wifi_password_default() -> None:
+        """Применяет настройку показа пароля на карточке."""
+        show_wifi_password_check_box.setChecked(
+            settings["show_password_by_default"]
+        )
 
     wifi_security_combo_box.currentIndexChanged.connect(
         update_wifi_password_state
     )
 
     update_wifi_password_state()
+    update_wifi_password_default()
 
     preview_label = window.findChild(QLabel, "qrPreviewLabel")
 
@@ -193,6 +217,27 @@ def main() -> int:
 
         title = card_title_edit.text().strip()
         subtitle_lines = card_subtitle_edit.toPlainText().strip().splitlines()
+
+        if qr_type_combo_box.currentIndex() == 1:
+            ssid = wifi_ssid_edit.text()
+            password = wifi_password_line_edit.text()
+            security = wifi_security_combo_box.currentText()
+            hidden = wifi_hidden_check_box.isChecked()
+            show_password = show_wifi_password_check_box.isChecked()
+
+            wifi_subtitle_lines = [f"SSID: {ssid}"]
+
+            if security == "Открытая сеть":
+                wifi_subtitle_lines.append("Без пароля")
+            elif show_password:
+                wifi_subtitle_lines.append(f"Пароль: {password}")
+            else:
+                wifi_subtitle_lines.append("Пароль: ******")
+
+            if hidden:
+                wifi_subtitle_lines.append("Скрытая сеть: да")
+
+            subtitle_lines = wifi_subtitle_lines + subtitle_lines
 
         logo_filename = logo_combo_box.currentData()
         logo_path = None
@@ -291,7 +336,10 @@ def main() -> int:
     def open_settings() -> None:
         try:
             dialog = SettingsDialog(window, settings)
-            dialog.exec()
+
+            if dialog.exec() == 1:
+                update_wifi_password_default()
+
         except RuntimeError as error:
             QMessageBox.critical(
                 window,

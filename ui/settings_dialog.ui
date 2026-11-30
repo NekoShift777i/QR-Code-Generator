@@ -209,8 +209,11 @@
      <layout class="QVBoxLayout" name="verticalLayout_2">
       <item>
        <widget class="QCheckBox" name="showWifiPasswordCheckBox">
+        <property name="toolTip">
+         <string>Начальное состояние показа пароля на карточке QR-кода беспроводной сети</string>
+        </property>
         <property name="text">
-         <string>Показывать пароль по умолчанию</string>
+         <string>Показывать пароль на карточке по умолчанию</string>
         </property>
        </widget>
       </item>

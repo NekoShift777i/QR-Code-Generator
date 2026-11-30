@@ -212,6 +212,16 @@
              </widget>
             </item>
             <item>
+             <widget class="QCheckBox" name="showWifiPasswordOnCardCheckBox">
+              <property name="toolTip">
+               <string>Отображать пароль беспроводной сети под QR-кодом</string>
+              </property>
+              <property name="text">
+               <string>Показывать пароль на карточке</string>
+              </property>
+             </widget>
+            </item>
+            <item>
              <spacer name="verticalSpacer">
               <property name="orientation">
                <enum>Qt::Orientation::Vertical</enum>
