@@ -200,6 +200,42 @@ class SettingsDialog:
             self._select_output_directory
         )
 
+    def _collect_settings(self) -> dict:
+        """Собирает текущие значения полей окна настроек."""
+        settings = self._settings.copy()
+
+        settings.update({
+            "error_correction": self._find_widget(
+                QComboBox, "errorCorrectionComboBox"
+            ).currentData(),
+            "box_size": self._find_widget(
+                QSpinBox, "boxSizeSpinBox"
+            ).value(),
+            "border": self._find_widget(
+                QSpinBox, "borderSizeSpinBox"
+            ).value(),
+            "fill_color": self._find_widget(
+                QPushButton, "fillColorButton"
+            ).text(),
+            "back_color": self._find_widget(
+                QPushButton, "backColorButton"
+            ).text(),
+            "logo_percent": self._find_widget(
+                QSpinBox, "logoSizeSpinBox"
+            ).value(),
+            "logo_padding": self._find_widget(
+                QSpinBox, "logoPaddingSpinBox"
+            ).value(),
+            "show_password_by_default": self._find_widget(
+                QCheckBox, "showWifiPasswordCheckBox"
+            ).isChecked(),
+            "default_output_dir": self._find_widget(
+                QLineEdit, "outputDirLineEdit"
+            ).text().strip(),
+        })
+
+        return settings
+
     def exec(self) -> int:
         """Открывает модальное диалоговое окно."""
         try:
