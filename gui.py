@@ -14,12 +14,16 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QCheckBox,
+    QFileDialog,
 )
+from PySide6.QtGui import QAction
+
 import config
 import logos
 from gui_components.image_preview import ImagePreview
 from qr_generator import generate_qr_card_image
 from wifi import build_wifi_string
+from utils import resolve_output_path
 
 
 def populate_logo_combo_box(combo_box: QComboBox) -> None:
@@ -146,6 +150,17 @@ def main() -> int:
             "Не найдены элементы интерфейса параметров беспроводной сети."
         )
 
+    save_button = window.findChild(QPushButton, "saveButton")
+    save_action = window.findChild(QAction, "actionSave")
+
+    if save_button is None or save_action is None:
+        raise RuntimeError(
+            "Не найдены элементы интерфейса сохранения изображения."
+        )
+
+    save_button.setEnabled(False)
+    save_action.setEnabled(False)
+
     generated_image: Image.Image | None = None
 
     def generate_image() -> None:
@@ -196,6 +211,8 @@ def main() -> int:
 
             image_preview.set_image(image)
             generated_image = image
+            save_button.setEnabled(True)
+            save_action.setEnabled(True)
 
         except (OSError, ValueError, DataOverflowError) as error:
             QMessageBox.critical(
@@ -205,6 +222,56 @@ def main() -> int:
             )
 
     generate_button.clicked.connect(generate_image)
+
+    def save_image() -> None:
+        if generated_image is None:
+            return
+
+        try:
+            default_path = resolve_output_path(settings, "qr_code.png")
+
+            filename, _ = QFileDialog.getSaveFileName(
+                window,
+                "Сохранить изображение",
+                default_path,
+                "Изображения PNG (*.png)",
+            )
+
+            if not filename:
+                return
+
+            if not filename.lower().endswith(".png"):
+                filename += ".png"
+
+                if Path(filename).exists():
+                    answer = QMessageBox.question(
+                        window,
+                        "Подтверждение замены",
+                        "Файл уже существует. Заменить его?",
+                        QMessageBox.StandardButton.Yes
+                        | QMessageBox.StandardButton.No,
+                        QMessageBox.StandardButton.No,
+                    )
+
+                    if answer != QMessageBox.StandardButton.Yes:
+                        return
+
+            generated_image.save(filename, format="PNG")
+
+            window.statusBar().showMessage(
+                f"Изображение сохранено: {filename}",
+                5000,
+            )
+
+        except (OSError, ValueError) as error:
+            QMessageBox.critical(
+                window,
+                "Ошибка сохранения",
+                f"Не удалось сохранить изображение.\n\n{error}",
+            )
+
+    save_button.clicked.connect(save_image)
+    save_action.triggered.connect(save_image)
 
     window.show()
 
