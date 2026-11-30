@@ -1,0 +1,37 @@
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import QFile, QIODevice
+from PySide6.QtUiTools import QUiLoader
+from PySide6.QtWidgets import QApplication
+
+
+def main() -> int:
+    app = QApplication(sys.argv)
+    app.setApplicationName("QR Code Generator")
+
+    ui_path = Path(__file__).resolve().parent / "ui" / "main_window.ui"
+    ui_file = QFile(str(ui_path))
+
+    if not ui_file.open(QIODevice.OpenModeFlag.ReadOnly):
+        raise RuntimeError(f"Не удалось открыть файл интерфейса: {ui_path}")
+
+    loader = QUiLoader()
+
+    try:
+        window = loader.load(ui_file)
+    finally:
+        ui_file.close()
+
+    if window is None:
+        raise RuntimeError(
+            f"Не удалось загрузить интерфейс: {loader.errorString()}"
+        )
+
+    window.show()
+
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
