@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QColorDialog,
     QComboBox,
     QDialog,
+    QFileDialog,
     QLineEdit,
     QPushButton,
     QSpinBox,
@@ -47,10 +48,10 @@ class SettingsDialog:
             )
 
         self._dialog = dialog
-
         self._settings = settings.copy()
         self._populate_fields()
         self._connect_color_buttons()
+        self._connect_output_directory_button()
 
     def _find_widget(self, widget_type, name: str):
         """Находит элемент управления по имени."""
@@ -170,6 +171,33 @@ class SettingsDialog:
             lambda: self._select_color(
                 back_button, "Цвет фона QR-кода"
             )
+        )
+
+    def _select_output_directory(self) -> None:
+        """Открывает окно выбора каталога сохранения."""
+        directory_edit = self._find_widget(
+            QLineEdit, "outputDirLineEdit"
+        )
+
+        directory = QFileDialog.getExistingDirectory(
+            self._dialog,
+            "Выбор каталога сохранения изображений",
+            directory_edit.text().strip(),
+        )
+
+        if directory:
+            directory_edit.setText(
+                str(Path(directory))
+            )
+
+    def _connect_output_directory_button(self) -> None:
+        """Подключает кнопку выбора каталога сохранения."""
+        browse_button = self._find_widget(
+            QPushButton, "browseOutputDirButton"
+        )
+
+        browse_button.clicked.connect(
+            self._select_output_directory
         )
 
     def exec(self) -> int:
