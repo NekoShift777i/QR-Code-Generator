@@ -3,8 +3,12 @@ from pathlib import Path
 
 from PySide6.QtCore import QFile, QIODevice
 from PySide6.QtUiTools import QUiLoader
-from PySide6.QtWidgets import QApplication, QMessageBox, QComboBox
-
+from PySide6.QtWidgets import (
+    QApplication,
+    QMessageBox,
+    QComboBox,
+    QLineEdit,
+)
 import config
 import logos
 
@@ -69,6 +73,30 @@ def main() -> int:
         )
         logo_combo_box.clear()
         logo_combo_box.addItem("Без логотипа", None)
+
+    wifi_security_combo_box = window.findChild(
+        QComboBox, "wifiSecurityComboBox"
+    )
+    wifi_password_line_edit = window.findChild(
+        QLineEdit, "wifiPasswordLineEdit"
+    )
+
+    if wifi_security_combo_box is None or wifi_password_line_edit is None:
+        raise RuntimeError(
+            "Не найдены элементы интерфейса параметров защиты сети."
+        )
+
+    def update_wifi_password_state() -> None:
+        is_open_network = (
+            wifi_security_combo_box.currentText() == "Открытая сеть"
+        )
+        wifi_password_line_edit.setEnabled(not is_open_network)
+
+    wifi_security_combo_box.currentIndexChanged.connect(
+        update_wifi_password_state
+    )
+
+    update_wifi_password_state()
 
     window.show()
 
