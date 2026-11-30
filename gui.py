@@ -13,11 +13,13 @@ from PySide6.QtWidgets import (
     QLabel,
     QPlainTextEdit,
     QPushButton,
+    QCheckBox,
 )
 import config
 import logos
 from gui_components.image_preview import ImagePreview
 from qr_generator import generate_qr_card_image
+from wifi import build_wifi_string
 
 
 def populate_logo_combo_box(combo_box: QComboBox) -> None:
@@ -134,26 +136,40 @@ def main() -> int:
     ):
         raise RuntimeError("Не найдены элементы интерфейса генерации QR-кода.")
 
+    wifi_ssid_edit = window.findChild(QLineEdit, "wifiSsidLineEdit")
+    wifi_hidden_check_box = window.findChild(
+        QCheckBox, "wifiHiddenCheckBox"
+    )
+
+    if wifi_ssid_edit is None or wifi_hidden_check_box is None:
+        raise RuntimeError(
+            "Не найдены элементы интерфейса параметров беспроводной сети."
+        )
+
     generated_image: Image.Image | None = None
 
     def generate_image() -> None:
         nonlocal generated_image
 
-        if qr_type_combo_box.currentIndex() != 0:
-            QMessageBox.information(
-                window,
-                "Генерация QR-кода",
-                "Генерация QR-кодов для беспроводных сетей пока не подключена.",
-            )
-            return
+        try:
+            if qr_type_combo_box.currentIndex() == 0:
+                data = qr_content_edit.toPlainText()
 
-        data = qr_content_edit.toPlainText()
+                if not data.strip():
+                    raise ValueError("Введите содержимое QR-кода.")
+            else:
+                data = build_wifi_string(
+                    ssid=wifi_ssid_edit.text(),
+                    password=wifi_password_line_edit.text(),
+                    security=wifi_security_combo_box.currentText(),
+                    hidden=wifi_hidden_check_box.isChecked(),
+                )
 
-        if not data.strip():
+        except ValueError as error:
             QMessageBox.warning(
                 window,
-                "Недостаточно данных",
-                "Введите содержимое QR-кода.",
+                "Некорректные данные",
+                str(error),
             )
             return
 
