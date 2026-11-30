@@ -3,9 +3,23 @@ from pathlib import Path
 
 from PySide6.QtCore import QFile, QIODevice
 from PySide6.QtUiTools import QUiLoader
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox, QComboBox
 
 import config
+import logos
+
+
+def populate_logo_combo_box(combo_box: QComboBox) -> None:
+    """Заполняет список доступных логотипов."""
+    logo_files = logos.get_logo_files()
+
+    combo_box.clear()
+    combo_box.addItem("Без логотипа", None)
+
+    for filename in logo_files:
+        combo_box.addItem(filename, filename)
+
+    combo_box.setCurrentIndex(0)
 
 
 def main() -> int:
@@ -39,6 +53,22 @@ def main() -> int:
             f"Не удалось загрузить настройки приложения.\n\n{error}",
         )
         return 1
+
+    logo_combo_box = window.findChild(QComboBox, "logoComboBox")
+
+    if logo_combo_box is None:
+        raise RuntimeError("Не найден элемент интерфейса logoComboBox.")
+
+    try:
+        populate_logo_combo_box(logo_combo_box)
+    except OSError as error:
+        QMessageBox.warning(
+            window,
+            "Ошибка загрузки логотипов",
+            f"Не удалось загрузить список логотипов.\n\n{error}",
+        )
+        logo_combo_box.clear()
+        logo_combo_box.addItem("Без логотипа", None)
 
     window.show()
 
