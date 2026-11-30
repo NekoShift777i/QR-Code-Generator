@@ -315,6 +315,11 @@ class SettingsDialog:
         self._original_settings.update(settings)
         self._dialog.accept()
 
+    def _reset_settings(self) -> None:
+        """Восстанавливает стандартные значения в полях настроек."""
+        self._settings.update(config.DEFAULT_SETTINGS)
+        self._populate_fields()
+
     def _connect_dialog_buttons(self) -> None:
         """Подключает основные кнопки диалогового окна."""
         save_button = self._find_widget(
@@ -323,9 +328,13 @@ class SettingsDialog:
         cancel_button = self._find_widget(
             QPushButton, "cancelButton"
         )
+        reset_button = self._find_widget(
+            QPushButton, "resetSettingsButton"
+        )
 
         save_button.clicked.connect(self._save_settings)
         cancel_button.clicked.connect(self._dialog.reject)
+        reset_button.clicked.connect(self._reset_settings)
 
     def exec(self) -> int:
         """Открывает модальное диалоговое окно."""
