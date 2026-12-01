@@ -6,7 +6,7 @@ from unittest.mock import patch
 import config
 from PIL import Image
 
-from logos import add_logo_file, get_logo_files
+from logos import add_logo_file, delete_logo_file, get_logo_files
 
 
 class TestLogos(unittest.TestCase):
@@ -179,6 +179,95 @@ class TestLogos(unittest.TestCase):
             destination.read_bytes(),
             original_content,
         )
+
+    def test_delete_logo_file(self):
+        """Проверка успешного удаления логотипа."""
+        logo = self.logos_dir / "logo.png"
+
+        Image.new("RGB", (64, 64), "red").save(logo)
+
+        delete_logo_file(logo.name)
+
+        self.assertFalse(logo.exists())
+        self.assertEqual(get_logo_files(), [])
+
+    def test_delete_logo_missing_file(self):
+        """Проверка удаления отсутствующего логотипа."""
+        with self.assertRaises(FileNotFoundError):
+            delete_logo_file("missing.png")
+
+    def test_delete_logo_unsupported_extension(self):
+        """Проверка защиты файлов неподдерживаемых форматов."""
+        file = self.logos_dir / "document.txt"
+        file.write_text("Test data", encoding="utf-8")
+
+        with self.assertRaises(ValueError):
+            delete_logo_file(file.name)
+
+        self.assertTrue(file.is_file())
+
+    def test_delete_logo_invalid_filename(self):
+        """Проверка отклонения недопустимых имён файлов."""
+        for filename in ("", ".", "..", "../logo.png", "..\\logo.png"):
+            with self.subTest(filename=filename):
+                with self.assertRaises(ValueError):
+                    delete_logo_file(filename)
+
+    def test_delete_logo_outside_directory(self):
+        """Проверка защиты файлов за пределами каталога логотипов."""
+        source = self.source_dir / "logo.png"
+
+        Image.new("RGB", (64, 64), "red").save(source)
+
+        with self.assertRaises(ValueError):
+            delete_logo_file(str(source.resolve()))
+
+        self.assertTrue(source.is_file())
+
+    def test_delete_logo_directory(self):
+        """Проверка защиты каталогов от удаления."""
+        directory = self.logos_dir / "directory.png"
+        directory.mkdir()
+
+        with self.assertRaises(FileNotFoundError):
+            delete_logo_file(directory.name)
+
+        self.assertTrue(directory.is_dir())
+
+    def test_delete_logo_preserves_other_files(self):
+        """Проверка сохранности остальных логотипов."""
+        first = self.logos_dir / "first.png"
+        second = self.logos_dir / "second.png"
+
+        Image.new("RGB", (64, 64), "red").save(first)
+        Image.new("RGB", (64, 64), "blue").save(second)
+
+        original_content = second.read_bytes()
+
+        delete_logo_file(first.name)
+
+        self.assertFalse(first.exists())
+        self.assertTrue(second.is_file())
+        self.assertEqual(second.read_bytes(), original_content)
+        self.assertEqual(get_logo_files(), ["second.png"])
+
+    def test_delete_logo_symlink(self):
+        """Проверка защиты символических ссылок."""
+        source = self.source_dir / "logo.png"
+        link = self.logos_dir / "link.png"
+
+        Image.new("RGB", (64, 64), "red").save(source)
+
+        try:
+            link.symlink_to(source)
+        except (OSError, NotImplementedError):
+            self.skipTest("Создание символических ссылок недоступно.")
+
+        with self.assertRaises(ValueError):
+            delete_logo_file(link.name)
+
+        self.assertTrue(link.is_symlink())
+        self.assertTrue(source.is_file())
 
 
 if __name__ == "__main__":

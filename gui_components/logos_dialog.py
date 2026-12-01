@@ -160,6 +160,42 @@ class LogosDialog:
             self._logo_list.setCurrentItem(items[0])
             self._logo_list.scrollToItem(items[0])
 
+    def _delete_logo(self) -> None:
+        """Удаляет выбранный логотип после подтверждения."""
+        selected_items = self._logo_list.selectedItems()
+
+        if not selected_items:
+            return
+
+        filename = selected_items[0].text()
+
+        answer = QMessageBox.question(
+            self._dialog,
+            "Удаление логотипа",
+            f"Удалить логотип «{filename}»?\n\n"
+            "Это действие нельзя отменить.",
+            QMessageBox.StandardButton.Yes
+            | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+
+        try:
+            logos.delete_logo_file(filename)
+
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(
+                self._dialog,
+                "Ошибка удаления логотипа",
+                f"Не удалось удалить логотип.\n\n{error}",
+            )
+            return
+
+        self._populate_logo_list()
+        self._preview_label.setText("Логотип не выбран")
+
     def _connect_dialog_buttons(self) -> None:
         """Подключает основные кнопки диалогового окна."""
         close_button = self._find_widget(
@@ -177,6 +213,7 @@ class LogosDialog:
         )
 
         add_button.clicked.connect(self._add_logo)
+        self._delete_button.clicked.connect(self._delete_logo)
 
     def exec(self) -> int:
         """Открывает модальное диалоговое окно."""

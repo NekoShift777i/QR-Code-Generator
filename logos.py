@@ -62,6 +62,38 @@ def add_logo_file(source_path: str | Path) -> Path:
     return destination
 
 
+def delete_logo_file(filename: str) -> None:
+    """Удаляет указанный файл из каталога логотипов."""
+    allowed_ext = {".png", ".jpg", ".jpeg", ".webp"}
+
+    if not filename or "/" in filename or "\\" in filename:
+        raise ValueError("Недопустимое имя файла логотипа.")
+
+    if Path(filename).name != filename:
+        raise ValueError("Недопустимое имя файла логотипа.")
+
+    if Path(filename).suffix.lower() not in allowed_ext:
+        raise ValueError("Неподдерживаемый формат изображения.")
+
+    logos_dir = Path(config.LOGOS_DIR).resolve()
+    logo_path = logos_dir / filename
+
+    if logo_path.is_symlink():
+        raise ValueError("Удаление символических ссылок запрещено.")
+
+    if logo_path.resolve().parent != logos_dir:
+        raise ValueError(
+            "Файл находится за пределами каталога логотипов."
+        )
+
+    if not logo_path.is_file():
+        raise FileNotFoundError(
+            f"Логотип «{filename}» не найден."
+        )
+
+    logo_path.unlink()
+
+
 def choose_logo_file(clear: Callable[[], None], pause: Callable[[], None]) -> Optional[str]:
     logos = get_logo_files()
 
