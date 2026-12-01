@@ -31,7 +31,8 @@ from utils import resolve_output_path
 
 
 def populate_logo_combo_box(combo_box: QComboBox) -> None:
-    """Заполняет список доступных логотипов."""
+    """Обновляет список логотипов с сохранением текущего выбора."""
+    selected_logo = combo_box.currentData()
     logo_files = logos.get_logo_files()
 
     combo_box.clear()
@@ -40,7 +41,11 @@ def populate_logo_combo_box(combo_box: QComboBox) -> None:
     for filename in logo_files:
         combo_box.addItem(filename, filename)
 
-    combo_box.setCurrentIndex(0)
+    selected_index = combo_box.findData(selected_logo)
+
+    combo_box.setCurrentIndex(
+        selected_index if selected_index >= 0 else 0
+    )
 
 
 def main() -> int:
@@ -370,6 +375,17 @@ def main() -> int:
                 window,
                 "Ошибка открытия окна логотипов",
                 str(error),
+            )
+            return
+
+        try:
+            populate_logo_combo_box(logo_combo_box)
+
+        except OSError as error:
+            QMessageBox.warning(
+                window,
+                "Ошибка обновления логотипов",
+                f"Не удалось обновить список логотипов.\n\n{error}",
             )
 
     manage_logos_action.triggered.connect(open_logos_dialog)
