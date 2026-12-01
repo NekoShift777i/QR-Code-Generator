@@ -24,6 +24,7 @@ import logos
 from gui_components.image_preview import ImagePreview
 from gui_components.settings_dialog import SettingsDialog
 from gui_components.logos_dialog import LogosDialog
+from gui_components.logo_directory_watcher import LogoDirectoryWatcher
 
 from qr_generator import generate_qr_card_image
 from wifi import build_wifi_string
@@ -389,6 +390,29 @@ def main() -> int:
             )
 
     manage_logos_action.triggered.connect(open_logos_dialog)
+
+    def refresh_logo_list() -> None:
+        """Обновляет список логотипов при изменении каталога."""
+        try:
+            populate_logo_combo_box(logo_combo_box)
+
+        except OSError as error:
+            QMessageBox.warning(
+                window,
+                "Ошибка обновления логотипов",
+                f"Не удалось обновить список логотипов.\n\n{error}",
+            )
+
+    try:
+        logo_directory_watcher = LogoDirectoryWatcher(window)
+        logo_directory_watcher.changed.connect(refresh_logo_list)
+
+    except OSError as error:
+        QMessageBox.warning(
+            window,
+            "Ошибка отслеживания логотипов",
+            str(error),
+        )
 
     window.show()
 

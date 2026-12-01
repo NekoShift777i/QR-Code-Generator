@@ -21,6 +21,7 @@ import config
 import logos
 
 from gui_components.image_preview import ImagePreview
+from gui_components.logo_directory_watcher import LogoDirectoryWatcher
 
 
 class LogosDialog:
@@ -71,6 +72,22 @@ class LogosDialog:
 
         self._populate_logo_list()
         self._connect_dialog_buttons()
+
+        try:
+            self._directory_watcher = LogoDirectoryWatcher(
+                self._dialog
+            )
+
+            self._directory_watcher.changed.connect(
+                self._refresh_logo_list
+            )
+
+        except OSError as error:
+            QMessageBox.warning(
+                self._dialog,
+                "Ошибка отслеживания логотипов",
+                str(error),
+            )
 
     def _find_widget(self, widget_type, name: str):
         """Находит элемент управления по имени."""
@@ -215,6 +232,28 @@ class LogosDialog:
                 "Ошибка открытия папки",
                 str(error),
             )
+
+    def _refresh_logo_list(self) -> None:
+        """Обновляет список логотипов с сохранением выделения."""
+        selected_items = self._logo_list.selectedItems()
+
+        selected_logo = (
+            selected_items[0].text()
+            if selected_items
+            else None
+        )
+
+        self._populate_logo_list()
+
+        if selected_logo is not None:
+            matching_items = self._logo_list.findItems(
+                selected_logo,
+                Qt.MatchFlag.MatchExactly,
+            )
+
+            if matching_items:
+                self._logo_list.setCurrentItem(matching_items[0])
+                self._logo_list.scrollToItem(matching_items[0])
 
     def _connect_dialog_buttons(self) -> None:
         """Подключает основные кнопки диалогового окна."""
