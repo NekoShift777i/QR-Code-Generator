@@ -3,8 +3,9 @@
 from pathlib import Path
 from PIL import Image
 
-from PySide6.QtCore import QFile, QIODevice, Qt
+from PySide6.QtCore import QFile, QIODevice, Qt, QUrl
 from PySide6.QtUiTools import QUiLoader
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QDialog,
     QListWidget,
@@ -196,6 +197,25 @@ class LogosDialog:
         self._populate_logo_list()
         self._preview_label.setText("Логотип не выбран")
 
+    def _open_logos_folder(self) -> None:
+        """Открывает каталог логотипов в файловом менеджере."""
+        try:
+            config.ensure_data_dirs()
+
+            logos_dir = Path(config.LOGOS_DIR).resolve()
+
+            if not QDesktopServices.openUrl(
+                QUrl.fromLocalFile(str(logos_dir))
+            ):
+                raise OSError("Не удалось открыть каталог логотипов.")
+
+        except OSError as error:
+            QMessageBox.warning(
+                self._dialog,
+                "Ошибка открытия папки",
+                str(error),
+            )
+
     def _connect_dialog_buttons(self) -> None:
         """Подключает основные кнопки диалогового окна."""
         close_button = self._find_widget(
@@ -214,6 +234,14 @@ class LogosDialog:
 
         add_button.clicked.connect(self._add_logo)
         self._delete_button.clicked.connect(self._delete_logo)
+
+        open_folder_button = self._find_widget(
+            QPushButton, "openFolderButton"
+        )
+
+        open_folder_button.clicked.connect(
+            self._open_logos_folder
+        )
 
     def exec(self) -> int:
         """Открывает модальное диалоговое окно."""
