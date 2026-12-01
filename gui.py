@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image
 from qrcode.exceptions import DataOverflowError
 
-from PySide6.QtCore import QFile, QIODevice
+from PySide6.QtCore import QFile, QIODevice, QSignalBlocker
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtWidgets import (
     QApplication,
@@ -36,17 +36,23 @@ def populate_logo_combo_box(combo_box: QComboBox) -> None:
     selected_logo = combo_box.currentData()
     logo_files = logos.get_logo_files()
 
-    combo_box.clear()
-    combo_box.addItem("Без логотипа", None)
+    with QSignalBlocker(combo_box):
+        combo_box.clear()
+        combo_box.addItem("Без логотипа", None)
 
-    for filename in logo_files:
-        combo_box.addItem(filename, filename)
+        for filename in logo_files:
+            combo_box.addItem(filename, filename)
 
-    selected_index = combo_box.findData(selected_logo)
+        selected_index = combo_box.findData(selected_logo)
 
-    combo_box.setCurrentIndex(
-        selected_index if selected_index >= 0 else 0
-    )
+        combo_box.setCurrentIndex(
+            selected_index if selected_index >= 0 else 0
+        )
+
+    if combo_box.currentData() != selected_logo:
+        combo_box.currentIndexChanged.emit(
+            combo_box.currentIndex()
+        )
 
 
 def main() -> int:
@@ -88,7 +94,19 @@ def main() -> int:
 
     try:
         populate_logo_combo_box(logo_combo_box)
+        selected_logo = settings.get("selected_logo")
+        logo_selection_loaded = True
+
+        selected_index = logo_combo_box.findData(
+            selected_logo
+        )
+
+        with QSignalBlocker(logo_combo_box):
+            logo_combo_box.setCurrentIndex(
+                selected_index if selected_index >= 0 else 0
+            )
     except OSError as error:
+        logo_selection_loaded = False
         QMessageBox.warning(
             window,
             "Ошибка загрузки логотипов",
@@ -391,6 +409,33 @@ def main() -> int:
 
     manage_logos_action.triggered.connect(open_logos_dialog)
 
+    def save_selected_logo() -> None:
+        """Сохраняет выбранный логотип в настройках приложения."""
+        selected_logo = logo_combo_box.currentData()
+
+        if settings.get("selected_logo") == selected_logo:
+            return
+
+        updated_settings = settings.copy()
+        updated_settings["selected_logo"] = selected_logo
+
+        try:
+            config.save_settings(updated_settings)
+
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(
+                window,
+                "Ошибка сохранения настроек",
+                f"Не удалось сохранить выбранный логотип.\n\n{error}",
+            )
+            return
+
+        settings.update(updated_settings)
+
+    logo_combo_box.currentIndexChanged.connect(
+        save_selected_logo
+    )
+
     def refresh_logo_list() -> None:
         """Обновляет список логотипов при изменении каталога."""
         try:
@@ -413,6 +458,9 @@ def main() -> int:
             "Ошибка отслеживания логотипов",
             str(error),
         )
+
+    if logo_selection_loaded:
+        save_selected_logo()
 
     window.show()
 

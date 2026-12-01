@@ -317,7 +317,10 @@ class SettingsDialog:
 
     def _reset_settings(self) -> None:
         """Восстанавливает стандартные значения в полях настроек."""
-        self._settings.update(config.DEFAULT_SETTINGS)
+        defaults = config.DEFAULT_SETTINGS.copy()
+        defaults.pop("selected_logo", None)
+
+        self._settings.update(defaults)
         self._populate_fields()
 
     def _connect_dialog_buttons(self) -> None:

@@ -32,7 +32,8 @@ DEFAULT_SETTINGS = {
     "logo_percent": 18,           # 5-25
     "logo_padding": 12,           # 1-50
     "show_password_by_default": True,
-    "default_output_dir": ""
+    "default_output_dir": "",
+    "selected_logo": None,
 }
 
 PRESETS = {

@@ -68,6 +68,9 @@ class TestConfig(unittest.TestCase):
         expected["box_size"] = 20
 
         self.assertEqual(config.load_settings(), expected)
+        self.assertIsNone(
+            config.load_settings()["selected_logo"]
+        )
 
     def test_invalid_json(self):
         """Проверка обработки повреждённого файла настроек."""
@@ -135,6 +138,61 @@ class TestConfig(unittest.TestCase):
 
         self.assertEqual(settings, config.DEFAULT_SETTINGS)
         self.assertFalse(self.config_path.exists())
+
+    def test_selected_logo_default(self):
+        """Проверка отсутствия выбранного логотипа по умолчанию."""
+        settings = config.load_settings()
+
+        self.assertIn("selected_logo", settings)
+        self.assertIsNone(settings["selected_logo"])
+
+    def test_selected_logo_save_and_load(self):
+        """Проверка сохранения и загрузки выбранного логотипа."""
+        settings = config.load_settings()
+        settings["selected_logo"] = "Юна.png"
+
+        config.save_settings(settings)
+
+        loaded_settings = config.load_settings()
+
+        self.assertEqual(
+            loaded_settings["selected_logo"],
+            "Юна.png",
+        )
+
+    def test_selected_logo_clear(self):
+        """Проверка сохранения отсутствия выбранного логотипа."""
+        settings = config.load_settings()
+        settings["selected_logo"] = "Юна.png"
+
+        config.save_settings(settings)
+
+        settings = config.load_settings()
+        settings["selected_logo"] = None
+
+        config.save_settings(settings)
+
+        self.assertIsNone(
+            config.load_settings()["selected_logo"]
+        )
+
+    def test_selected_logo_preserved_after_preset(self):
+        """Проверка сохранения выбора при применении набора настроек."""
+        settings = config.load_settings()
+        settings["selected_logo"] = "Юна.png"
+
+        for preset_name in config.PRESETS:
+            with self.subTest(preset=preset_name):
+                config.apply_preset(settings, preset_name)
+
+                self.assertEqual(
+                    settings["selected_logo"],
+                    "Юна.png",
+                )
+                self.assertEqual(
+                    config.load_settings()["selected_logo"],
+                    "Юна.png",
+                )
 
 
 if __name__ == "__main__":
