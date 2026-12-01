@@ -23,6 +23,7 @@ import logos
 
 from gui_components.image_preview import ImagePreview
 from gui_components.settings_dialog import SettingsDialog
+from gui_components.logos_dialog import LogosDialog
 
 from qr_generator import generate_qr_card_image
 from wifi import build_wifi_string
@@ -348,6 +349,30 @@ def main() -> int:
             )
 
     settings_action.triggered.connect(open_settings)
+
+    manage_logos_action = window.findChild(
+        QAction, "actionManageLogos"
+    )
+
+    if manage_logos_action is None:
+        raise RuntimeError(
+            "Не найдено действие управления логотипами."
+        )
+
+    def open_logos_dialog() -> None:
+        """Открывает окно управления логотипами."""
+        try:
+            dialog = LogosDialog(window)
+            dialog.exec()
+
+        except RuntimeError as error:
+            QMessageBox.critical(
+                window,
+                "Ошибка открытия окна логотипов",
+                str(error),
+            )
+
+    manage_logos_action.triggered.connect(open_logos_dialog)
 
     window.show()
 
