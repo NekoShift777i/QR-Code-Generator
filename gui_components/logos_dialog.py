@@ -3,7 +3,7 @@
 from pathlib import Path
 from PIL import Image
 
-from PySide6.QtCore import QFile, QIODevice
+from PySide6.QtCore import QFile, QIODevice, Qt
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtWidgets import (
     QDialog,
@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QWidget,
     QLabel,
     QListWidgetItem,
+    QFileDialog,
 )
 
 import config
@@ -117,6 +118,48 @@ class LogosDialog:
                 "Не удалось загрузить изображение"
             )
 
+    def _add_logo(self) -> None:
+        """Открывает диалог выбора и добавляет новый логотип."""
+        file_path, _ = QFileDialog.getOpenFileName(
+            self._dialog,
+            "Добавление логотипа",
+            str(Path.home()),
+            "Изображения (*.png *.jpg *.jpeg *.webp)",
+        )
+
+        if not file_path:
+            return
+
+        try:
+            destination = logos.add_logo_file(file_path)
+
+        except FileExistsError as error:
+            QMessageBox.warning(
+                self._dialog,
+                "Логотип уже существует",
+                str(error),
+            )
+            return
+
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(
+                self._dialog,
+                "Ошибка добавления логотипа",
+                f"Не удалось добавить логотип.\n\n{error}",
+            )
+            return
+
+        self._populate_logo_list()
+
+        items = self._logo_list.findItems(
+            destination.name,
+            Qt.MatchFlag.MatchExactly,
+        )
+
+        if items:
+            self._logo_list.setCurrentItem(items[0])
+            self._logo_list.scrollToItem(items[0])
+
     def _connect_dialog_buttons(self) -> None:
         """Подключает основные кнопки диалогового окна."""
         close_button = self._find_widget(
@@ -128,6 +171,12 @@ class LogosDialog:
         self._logo_list.itemSelectionChanged.connect(
             self._on_logo_selected
         )
+
+        add_button = self._find_widget(
+            QPushButton, "addLogoButton"
+        )
+
+        add_button.clicked.connect(self._add_logo)
 
     def exec(self) -> int:
         """Открывает модальное диалоговое окно."""

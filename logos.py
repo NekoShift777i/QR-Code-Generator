@@ -1,6 +1,11 @@
 import os
-import config
+import shutil
+
 from typing import Callable, Optional
+from pathlib import Path
+from PIL import Image
+
+import config
 
 
 
@@ -21,6 +26,40 @@ def get_logo_files() -> list[str]:
 
     files.sort()
     return files
+
+
+def add_logo_file(source_path: str | Path) -> Path:
+    """Проверяет и копирует изображение в каталог логотипов."""
+    source = Path(source_path)
+
+    allowed_ext = {".png", ".jpg", ".jpeg", ".webp"}
+
+    if source.suffix.lower() not in allowed_ext:
+        raise ValueError("Неподдерживаемый формат изображения.")
+
+    if not source.is_file():
+        raise FileNotFoundError("Файл изображения не найден.")
+
+    try:
+        with Image.open(source) as image:
+            image.verify()
+    except (OSError, ValueError, SyntaxError) as error:
+        raise ValueError(
+            "Файл не является корректным изображением."
+        ) from error
+
+    config.ensure_data_dirs()
+
+    destination = Path(config.LOGOS_DIR) / source.name
+
+    if destination.exists():
+        raise FileExistsError(
+            f"Логотип «{source.name}» уже существует."
+        )
+
+    shutil.copy2(source, destination)
+
+    return destination
 
 
 def choose_logo_file(clear: Callable[[], None], pause: Callable[[], None]) -> Optional[str]:
