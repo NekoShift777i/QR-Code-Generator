@@ -1,6 +1,7 @@
 """Диалоговое окно управления логотипами."""
 
 from pathlib import Path
+from PIL import Image
 
 from PySide6.QtCore import QFile, QIODevice
 from PySide6.QtUiTools import QUiLoader
@@ -10,9 +11,14 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QWidget,
+    QLabel,
+    QListWidgetItem,
 )
 
+import config
 import logos
+
+from gui_components.image_preview import ImagePreview
 
 
 class LogosDialog:
@@ -46,6 +52,21 @@ class LogosDialog:
 
         self._dialog = dialog
 
+        self._logo_list = self._find_widget(
+            QListWidget, "logosListWidget"
+        )
+
+        self._preview_label = self._find_widget(
+            QLabel, "previewLabel"
+        )
+
+        self._delete_button = self._find_widget(
+            QPushButton, "deleteLogoButton"
+        )
+
+        self._preview = ImagePreview(self._preview_label)
+        self._delete_button.setEnabled(False)
+
         self._populate_logo_list()
         self._connect_dialog_buttons()
 
@@ -62,19 +83,38 @@ class LogosDialog:
 
     def _populate_logo_list(self) -> None:
         """Заполняет список доступных логотипов."""
-        logo_list = self._find_widget(
-            QListWidget, "logosListWidget"
-        )
-
-        logo_list.clear()
+        self._logo_list.clear()
+        self._preview.clear()
+        self._delete_button.setEnabled(False)
 
         try:
-            logo_list.addItems(logos.get_logo_files())
+            self._logo_list.addItems(logos.get_logo_files())
         except OSError as error:
             QMessageBox.warning(
                 self._dialog,
                 "Ошибка загрузки логотипов",
                 f"Не удалось загрузить список логотипов.\n\n{error}",
+            )
+
+    def _on_logo_selected(self) -> None:
+        """Обновляет предварительный просмотр выбранного логотипа."""
+        selected_items = self._logo_list.selectedItems()
+
+        self._preview.clear()
+        self._delete_button.setEnabled(bool(selected_items))
+
+        if not selected_items:
+            self._preview_label.setText("Логотип не выбран")
+            return
+
+        logo_path = Path(config.LOGOS_DIR) / selected_items[0].text()
+
+        try:
+            with Image.open(logo_path) as image:
+                self._preview.set_image(image)
+        except (OSError, ValueError):
+            self._preview_label.setText(
+                "Не удалось загрузить изображение"
             )
 
     def _connect_dialog_buttons(self) -> None:
@@ -84,6 +124,10 @@ class LogosDialog:
         )
 
         close_button.clicked.connect(self._dialog.reject)
+
+        self._logo_list.itemSelectionChanged.connect(
+            self._on_logo_selected
+        )
 
     def exec(self) -> int:
         """Открывает модальное диалоговое окно."""
